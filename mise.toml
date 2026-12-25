@@ -14,6 +14,6 @@ run = "node --test"
 run = "cargo-tauri build"
 
 [tasks.release]
-description = "Build and sign: mise run release 0.9.1 \"What changed\" (add --publish to put it on GitHub)"
+description = "Publish through GitHub Actions: mise run release 0.9.1 \"What changed\""
 run = "node release.mjs"
 raw_args = true

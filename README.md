@@ -23,7 +23,7 @@ mise run test
 mise run build
 ```
 
-安裝檔會在 `src-tauri/target/release/bundle/nsis`。
+安裝檔會在 `src-tauri/target/release/bundle/nsis`。下載頁的安裝檔由 [GitHub Actions](.github/workflows/build.yml) 從版本標籤編譯並簽章。
 
 ## 授權
 
