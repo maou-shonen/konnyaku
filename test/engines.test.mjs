@@ -95,4 +95,8 @@ test('romanize gives one reading per line', async () => {
   assert.deepEqual(await romanize(post, ['「約束した」', 'え…']), ["'Yakusoku shita'", 'E…']);
   assert.match(post.call[0], /dt=rm/);
   assert.deepEqual(await romanize(answer('a b'), ['あ', 'び']), ['a b']);
+  const mixed = answer('hai ‖ kaigi');
+  assert.deepEqual(await romanize(mixed, ['はい', 'Press any key', '会議', '「12」']), ['Hai', '', 'Kaigi', '']);
+  assert.doesNotMatch(decodeURIComponent(mixed.call[2]), /Press/);
+  assert.deepEqual(await romanize(() => assert.fail('nothing to ask'), ['OK']), ['']);
 });

@@ -168,8 +168,8 @@ async function showRomaji() {
   }
   for (const old of document.querySelectorAll('.part .romaji')) old.remove();
   const below = rows.length === lines.length;
-  if (below) rows.forEach((row, i) => row.append(Object.assign(document.createElement('small'), { className: 'romaji', textContent: lines[i] })));
-  for (const s of ['source', 'result']) $(`${s}-romaji`).textContent = s === side && !below ? lines.join('\n') : '';
+  if (below) rows.forEach((row, i) => lines[i] && row.append(Object.assign(document.createElement('small'), { className: 'romaji', textContent: lines[i] })));
+  for (const s of ['source', 'result']) $(`${s}-romaji`).textContent = s === side && !below ? lines.filter(Boolean).join('\n') : '';
 }
 
 async function translate(use = engine) {

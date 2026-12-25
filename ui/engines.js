@@ -58,12 +58,17 @@ async function google(post, query, text) {
 }
 
 // How Japanese lines are read, in Latin letters: one reading per line, or a single one if they could not be told apart.
+// A line without kana or Han characters, such as English between Japanese, gets an empty one.
+// shortcut: a Chinese line among Japanese ones is read as Japanese too, tell them apart if that turns out to be common.
 export async function romanize(post, lines) {
+  const japanese = lines.map((l) => /[\p{sc=Hira}\p{sc=Kana}\p{sc=Han}]/u.test(l));
+  const asked = lines.filter((_, i) => japanese[i]);
+  if (!asked.length) return lines.map(() => '');
   // Google drops line breaks here, but leaves this sign alone.
-  const res = await google(post, { sl: 'ja', tl: 'en', dt: 'rm' }, lines.join('\n‖\n'));
+  const res = await google(post, { sl: 'ja', tl: 'en', dt: 'rm' }, asked.join('\n‖\n'));
   const all = parse(res, (d) => d?.[0]?.at(-1)?.at(-1));
   const each = all.split('‖').map((l) => l.trim().replaceAll('`', "'").replace(/^\P{L}*\p{L}/u, (start) => start.toUpperCase()));
-  return each.length === lines.length ? each : [all];
+  return each.length === asked.length ? japanese.map((yes) => (yes ? each.shift() : '')) : [all];
 }
 
 // Each engine: (post, { text, from, to, settings }) => translated string.
