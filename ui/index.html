@@ -16,11 +16,17 @@
   </div>
   <div class="tools push">
     <button id="update" data-icon="&#xE896;" class="primary" hidden></button>
+    <button id="ai-look" data-icon="&#xE7B3;" class="plain" title="把圖片傳給設定裡的 AI 認字">AI 看圖</button>
     <button id="open-models" data-icon="&#xE950;" class="plain">認字模型</button>
     <button id="open-settings" data-icon="&#xE713;" class="plain">設定</button>
   </div>
 </nav>
 <main>
+  <figure id="picture">
+    <div id="frame"><img id="shot" alt="要翻譯的圖片" hidden></div>
+    <figcaption>按 <kbd>Ctrl+Alt+C</kbd> 框選畫面，或在這裡按 <kbd>Ctrl+V</kbd> 貼上圖片</figcaption>
+  </figure>
+  <div class="split" id="across" role="separator" tabindex="0" aria-orientation="vertical" aria-label="圖片和文字的分隔線" title="拖動調整大小，按兩下還原"></div>
   <section aria-label="原文">
     <header>
       <div class="seg" id="from" role="group" aria-label="原文語言">
@@ -29,12 +35,7 @@
         <button data-lang="en">英文</button>
         <button data-lang="ja">日文</button>
       </div>
-      <button id="ai-look" data-icon="&#xE7B3;" class="plain push" title="把圖片傳給設定裡的 AI 認字">AI 看圖</button>
     </header>
-    <figure id="picture">
-      <div id="frame"><img id="shot" alt="要翻譯的圖片" hidden></div>
-      <figcaption>按 <kbd>Ctrl+Alt+C</kbd> 框選畫面，或在這裡按 <kbd>Ctrl+V</kbd> 貼上圖片</figcaption>
-    </figure>
     <div id="parts" role="group" aria-label="原文，分段"></div>
     <textarea id="source" aria-label="原文" spellcheck="false" autofocus
       placeholder="在任何地方選取文字，按 Ctrl+C+C&#10;或直接在這裡輸入"></textarea>
@@ -46,7 +47,7 @@
       <button id="clear" data-icon="&#xE894;" class="plain">清除</button>
     </footer>
   </section>
-
+  <div class="split" id="down" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="原文和譯文的分隔線" title="拖動調整大小，按兩下還原"></div>
   <section aria-label="譯文">
     <header>
       <div class="seg" id="to" role="group" aria-label="翻譯成"></div>
@@ -63,7 +64,7 @@
         <button data-engine="ai" title="Ctrl+Enter">AI</button>
       </div>
       <button id="speak-result" data-icon="&#xE767;" class="plain push" title="朗讀譯文">朗讀</button>
-      <button id="copy" data-icon="&#xE8C8;" class="plain">複製譯文</button>
+      <button id="copy" data-icon="&#xE8C8;" class="plain" title="複製譯文">複製譯文</button>
     </footer>
   </section>
 </main>

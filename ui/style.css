@@ -22,7 +22,20 @@ body { background: var(--desk); color: var(--ink); display: flex; flex-direction
 nav { display: flex; align-items: center; gap: 8px; padding: 8px 10px 0; }
 .tools { display: flex; gap: 8px; }
 main { flex: 1; min-height: 0; padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-section {
+/* A picture takes the left side, with its text above its translation; the bars between them can be dragged. */
+.picture main {
+  gap: 0;
+  grid-template-columns: minmax(240px, var(--across)) 10px minmax(290px, 1fr);
+  grid-template-rows: minmax(140px, var(--down)) 10px minmax(140px, 1fr);
+}
+.picture :is(#picture, #across) { grid-row: 1 / -1; }
+.picture :is(section, #down) { grid-column: 3; }
+.split { display: grid; place-items: center; border-radius: 5px; outline: none; cursor: ns-resize; touch-action: none; }
+#across { cursor: ew-resize; }
+.split::before { content: ""; width: 32px; height: 4px; border-radius: 2px; background: var(--line); }
+#across::before { width: 4px; height: 32px; }
+.split:is(:hover, :active, :focus-visible)::before { background: var(--accent); }
+section, #picture {
   position: relative;
   min-width: 0; min-height: 0; display: flex; flex-direction: column;
   background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
@@ -41,7 +54,7 @@ body.picture.parts #source, body:not(.picture.parts) #parts { display: none; }
 section:has(:is(#source, .part textarea):focus-visible) { border-color: var(--accent); }
 #source:lang(ja) { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", sans-serif; }
 #source::placeholder { color: var(--quiet); }
-#picture { flex: 0 0 45%; min-height: 0; margin: 0; padding: 10px; display: grid; place-items: center; container-type: size; border-bottom: 1px solid var(--line); color: var(--quiet); }
+#picture { margin: 0; padding: 10px; display: grid; place-items: center; container-type: size; color: var(--quiet); }
 /* As large as fits, but never larger than the picture itself; the areas are placed in percent of it. */
 #frame { position: relative; aspect-ratio: var(--w) / var(--h); width: min(var(--w) * 1px, 100cqw, 100cqh * var(--w) / var(--h)); }
 #shot { display: block; width: 100%; height: 100%; }
@@ -71,7 +84,7 @@ section:has(:is(#source, .part textarea):focus-visible) { border-color: var(--ac
 }
 #result:has(.part) { padding: 8px; white-space: normal; }
 #result .part { cursor: pointer; }
-#frame:has([hidden]), #frame:not(:has([hidden])) + figcaption, body:not(.picture) :is(#picture, #open-models, #ai-look) { display: none; }
+#frame:has([hidden]), #frame:not(:has([hidden])) + figcaption, body:not(.picture) :is(#picture, .split, #open-models, #ai-look) { display: none; }
 #result { user-select: text; }
 .romaji { color: var(--quiet); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 p.romaji { flex: 0 1 auto; max-height: 35%; overflow: auto; margin: 0 16px; padding: 8px 0; border-top: 1px solid var(--line); white-space: pre-wrap; user-select: text; }
@@ -113,6 +126,12 @@ button:active:enabled { background: light-dark(#0000001f, #ffffff29); }
 button:disabled { opacity: .4; cursor: default; background: none; }
 button[data-state]:disabled { opacity: 1; }
 .plain { color: var(--quiet); }
+/* Next to a wide picture only the icons fit beside the engines. */
+section { container-type: inline-size; }
+@container (width < 380px) {
+  #engine ~ button { font-size: 0; }
+  #engine ~ button::before { margin: 0 !important; }
+}
 .primary, .primary:hover { background: var(--accent); color: var(--on-accent); }
 .seg { display: flex; gap: 2px; }
 .seg [aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 600; }

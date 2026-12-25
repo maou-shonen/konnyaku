@@ -13,9 +13,11 @@ const NAMES = { google: 'Google', deepl: 'DeepL', ai: 'AI' };
 const saved = JSON.parse(localStorage.getItem('state') ?? '{}');
 const settings = { zh: 'zh-TW', 'rate-zh': '1', 'rate-en': '1', 'rate-ja': '1', deeplKey: '', aiUrl: '', aiKey: '', aiModel: '', ocr: 'small', ...saved.settings };
 const targets = { zh: 'en', en: 'zh', ja: 'zh', ...saved.targets }; // last target used, per source language
+const SPLIT = { across: 2 / 3, down: 1 / 2 };
+const split = { ...SPLIT, ...saved.split }; // the share of the picture, and of the text above its translation
 let engine = saved.engine ?? 'google'; // the fast engine; AI only runs when asked
 const inWindows = {}; // the API keys that the Windows Credential Manager holds, as undefined: that leaves them out below
-const save = () => localStorage.setItem('state', JSON.stringify({ settings: { ...settings, ...inWindows }, targets, engine }));
+const save = () => localStorage.setItem('state', JSON.stringify({ settings: { ...settings, ...inWindows }, targets, engine, split }));
 for (const name of ['deeplKey', 'aiKey']) {
   try {
     if (settings[name]) await invoke('save_key', { name, value: settings[name] }); // versions before 0.9.2 kept it in plain text here
@@ -601,6 +603,33 @@ document.addEventListener('paste', async (e) => {
   e.preventDefault();
   await takePicture(async () => invoke('load_picture', new Uint8Array(await file.arrayBuffer())));
 });
+
+function setSplit(bar, share) {
+  split[bar.id] = Math.min(.9, Math.max(.1, share)); // the page itself keeps every panel usable
+  document.body.style.setProperty(`--${bar.id}`, `${split[bar.id] / (1 - split[bar.id])}fr`);
+  bar.ariaValueNow = Math.round(split[bar.id] * 100);
+}
+for (const bar of document.querySelectorAll('.split')) {
+  const [low, high, at] = bar.id === 'across' ? ['left', 'right', 'clientX'] : ['top', 'bottom', 'clientY'];
+  const moveTo = (place) => {
+    const start = bar.previousElementSibling.getBoundingClientRect()[low];
+    setSplit(bar, (place - start) / (bar.nextElementSibling.getBoundingClientRect()[high] - start));
+  };
+  setSplit(bar, split[bar.id]);
+  bar.addEventListener('mousedown', (e) => e.preventDefault()); // or it would select text, and the next drag would move that text
+  bar.addEventListener('pointerdown', (e) => e.button === 0 && bar.setPointerCapture(e.pointerId));
+  bar.addEventListener('pointermove', (e) => bar.hasPointerCapture(e.pointerId) && moveTo(e[at]));
+  bar.addEventListener('lostpointercapture', save);
+  bar.addEventListener('dblclick', () => { setSplit(bar, SPLIT[bar.id]); save(); });
+  bar.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -20, ArrowUp: -20, ArrowRight: 20, ArrowDown: 20 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const box = bar.getBoundingClientRect();
+    moveTo((box[low] + box[high]) / 2 + step);
+    save();
+  });
+}
 $('settings').addEventListener('input', showRates);
 $('settings').addEventListener('close', async () => {
   if ($('settings').returnValue !== 'save') return;
