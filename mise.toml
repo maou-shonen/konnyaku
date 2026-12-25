@@ -5,7 +5,8 @@ tauri-cli = "2"
 gh = "2"
 
 [tasks.dev]
-run = "cargo-tauri dev"
+description = "Try the current code next to the installed copy; changes show at once"
+run = "cargo-tauri dev --config src-tauri/tauri.dev.conf.json"
 
 [tasks.test]
 run = "node --test"

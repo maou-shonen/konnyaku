@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod double_copy;
+mod keys;
 mod ocr;
 
 use std::{collections::HashMap, time::Duration};
@@ -55,13 +56,15 @@ fn translate_clipboard(app: &AppHandle) {
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    // Turn autostart on once, at the first real launch; afterwards the tray menu decides.
+    // Turn autostart on once, at the first launch of an installed copy; afterwards the tray menu decides.
+    // A copy in a build folder must not take over from the installed one.
+    let installed = std::env::current_exe()?.with_file_name("uninstall.exe").exists();
     let marker = app.path().app_config_dir()?.join("autostart-konnyaku");
-    if !cfg!(debug_assertions) && !marker.exists() {
+    if installed && !marker.exists() {
         app.autolaunch().enable()?;
         std::fs::create_dir_all(marker.parent().unwrap())?;
         std::fs::write(marker, "")?;
-    } else if !cfg!(debug_assertions) && app.autolaunch().is_enabled().unwrap_or(false) {
+    } else if installed && app.autolaunch().is_enabled().unwrap_or(false) {
         let _ = app.autolaunch().enable(); // the program may have moved, so point Windows at this copy
     }
 
@@ -71,7 +74,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let quit = MenuItem::with_id(app, "quit", "結束", true, None::<&str>)?;
     TrayIconBuilder::new()
         .icon(app.default_window_icon().unwrap().clone())
-        .tooltip("Konnyaku 翻譯（Ctrl+C+C）")
+        .tooltip(if cfg!(debug_assertions) { "Konnyaku 開發版" } else { "Konnyaku 翻譯（Ctrl+C+C）" })
         .menu(&Menu::with_items(app, &[&open, &autostart, &quit])?)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id.as_ref() {
@@ -90,6 +93,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             }
         })
         .build(app)?;
+
+    if cfg!(debug_assertions) {
+        app.get_webview_window("main").unwrap().set_title("Konnyaku 開發版")?;
+    }
 
     let handle = app.handle().clone();
     #[cfg(windows)]
@@ -126,6 +133,8 @@ fn main() {
         .manage(ocr::Ocr::default())
         .invoke_handler(tauri::generate_handler![
             http_post,
+            keys::load_key,
+            keys::save_key,
             ocr::screen,
             ocr::picture,
             ocr::show_snip,

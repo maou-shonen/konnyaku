@@ -62,7 +62,7 @@ section:has(:is(#source, .part textarea):focus-visible) { border-color: var(--ac
   font-size: 10px; line-height: 14px;
 }
 #parts { flex: 1; min-height: 0; overflow: auto; padding: 8px; }
-.part { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; padding: 6px 8px; border-radius: 6px; }
+.part { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 0 10px; padding: 6px 8px; border-radius: 6px; }
 .part::before { margin-top: 6px; }
 .part.on { background: color-mix(in srgb, var(--mark) 16%, transparent); }
 .part textarea {
@@ -73,12 +73,15 @@ section:has(:is(#source, .part textarea):focus-visible) { border-color: var(--ac
 #result .part { cursor: pointer; }
 #frame:has([hidden]), #frame:not(:has([hidden])) + figcaption, body:not(.picture) :is(#picture, #open-models, #ai-look) { display: none; }
 #result { user-select: text; }
+.romaji { color: var(--quiet); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+p.romaji { flex: 0 1 auto; max-height: 35%; overflow: auto; margin: 0 16px; padding: 8px 0; border-top: 1px solid var(--line); white-space: pre-wrap; user-select: text; }
+.part .romaji { grid-column: 2; user-select: none; } /* selecting a translation gives only the translation */
 /* Covers what is being replaced, between the bars of its panel. The delay keeps quick answers from flickering. */
 .loading {
   position: absolute; inset: 49px 0; z-index: 1; display: flex; align-items: center; justify-content: center;
   background: color-mix(in srgb, var(--paper) 65%, transparent); animation: appear .15s .15s both;
 }
-.loading:empty, body:not(.picture) #reading, .note:empty { display: none; }
+.loading:empty, body:not(.picture) #reading, .note:empty, .romaji:empty { display: none; }
 .loading span {
   display: flex; align-items: center; gap: 12px; padding: 16px 22px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--paper); box-shadow: 0 8px 28px #0004; font-size: 15px; font-weight: 600;

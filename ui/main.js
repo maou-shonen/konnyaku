@@ -1,4 +1,4 @@
-import { LANGS, detect, engines, look, others, ready, speechUrls } from './engines.js';
+import { LANGS, detect, engines, look, others, ready, romanize, speechUrls } from './engines.js';
 import { paragraphs, tag, untag } from './layout.js';
 
 const { invoke } = window.__TAURI__.core;
@@ -10,12 +10,20 @@ const MODELS = {
 };
 const NAMES = { google: 'Google', deepl: 'DeepL', ai: 'AI' };
 
-// shortcut: API keys sit in plain text in this Windows user's WebView2 profile, move to Credential Manager if the app is shared.
 const saved = JSON.parse(localStorage.getItem('state') ?? '{}');
 const settings = { zh: 'zh-TW', 'rate-zh': '1', 'rate-en': '1', 'rate-ja': '1', deeplKey: '', aiUrl: '', aiKey: '', aiModel: '', ocr: 'small', ...saved.settings };
 const targets = { zh: 'en', en: 'zh', ja: 'zh', ...saved.targets }; // last target used, per source language
 let engine = saved.engine ?? 'google'; // the fast engine; AI only runs when asked
-const save = () => localStorage.setItem('state', JSON.stringify({ settings, targets, engine }));
+const inWindows = {}; // the API keys that the Windows Credential Manager holds, as undefined: that leaves them out below
+const save = () => localStorage.setItem('state', JSON.stringify({ settings: { ...settings, ...inWindows }, targets, engine }));
+for (const name of ['deeplKey', 'aiKey']) {
+  try {
+    if (settings[name]) await invoke('save_key', { name, value: settings[name] }); // versions before 0.9.2 kept it in plain text here
+    else settings[name] = await invoke('load_key', { name });
+    inWindows[name] = undefined;
+  } catch { /* a key that could not be moved stays where it was until the next start */ }
+}
+save();
 
 const TEXT_HINT = $('source').placeholder;
 let manual = 'auto';
@@ -134,6 +142,34 @@ async function match(text, texts, use, job) {
   }
 }
 
+let romaji = { text: '', lines: [] }; // the last reading, so changing engine or side does not ask for it again
+let romajiRun = 0;
+
+// Shows how the Japanese side is read: below each paragraph of a picture, otherwise below the text.
+async function showRomaji() {
+  const id = ++romajiRun;
+  const side = from() === 'ja' ? 'source' : result && $('result').lang === 'ja' ? 'result' : '';
+  const own = (row) => parts[row.dataset.n - 1][side === 'source' ? 'text' : 'out'].trim();
+  const rows = side && mode === 'picture' ? [...$(side === 'source' ? 'parts' : 'result').querySelectorAll('.part')].filter(own) : [];
+  const whole = { source: $('source').value, result }[side] ?? '';
+  const texts = rows.length ? rows.map(own) : whole.split('\n').map((l) => l.trim()).filter(Boolean);
+  const text = texts.join('\n');
+  let lines = text ? romaji.lines : [];
+  if (text && text !== romaji.text) {
+    try {
+      lines = await romanize(post, texts);
+      romaji = { text, lines };
+    } catch {
+      lines = ['讀音載入失敗'];
+    }
+    if (id !== romajiRun) return; // a newer translation took over
+  }
+  for (const old of document.querySelectorAll('.part .romaji')) old.remove();
+  const below = rows.length === lines.length;
+  if (below) rows.forEach((row, i) => row.append(Object.assign(document.createElement('small'), { className: 'romaji', textContent: lines[i] })));
+  for (const s of ['source', 'result']) $(`${s}-romaji`).textContent = s === side && !below ? lines.join('\n') : '';
+}
+
 async function translate(use = engine) {
   stopSpeaking();
   clearTimeout(timer);
@@ -149,6 +185,7 @@ async function translate(use = engine) {
     marks = {};
     render();
     loading('translating');
+    showRomaji();
     return;
   }
   const job = { text, from: from(), to: targets[from()], settings: { ...settings } };
@@ -188,6 +225,7 @@ async function translate(use = engine) {
   $('result').lang = job.to === 'zh' ? settings.zh : job.to;
   $('note').textContent = note;
   render();
+  showRomaji();
 }
 
 // The text and picture sides each keep their own words and translation.
@@ -214,8 +252,10 @@ function switchTo(next) {
   $('result').lang = now.lang;
   $('note').textContent = now.note;
   document.body.classList.toggle('picture', mode === 'picture');
-  if (now.source.trim() && !now.result && !now.note) translate();
-  else render();
+  for (const side of ['source', 'result']) $(`${side}-romaji`).textContent = '';
+  if (now.source.trim() && !now.result && !now.note) return void translate();
+  render();
+  showRomaji();
 }
 
 // Shows what was read: numbered areas on the picture and one editable box per paragraph.
@@ -487,7 +527,10 @@ $('parts').addEventListener('keydown', (e) => {
 });
 $('parts').addEventListener('focusin', (e) => light(e.target.parentElement.dataset.n));
 for (const box of [$('frame'), $('result')]) {
-  box.addEventListener('click', (e) => e.target.dataset.n && light(e.target.dataset.n));
+  box.addEventListener('click', (e) => {
+    const n = e.target.closest('[data-n]')?.dataset.n;
+    if (n) light(n);
+  });
 }
 for (const box of [$('source'), $('parts')]) {
   box.addEventListener('input', (e) => {
@@ -559,12 +602,25 @@ document.addEventListener('paste', async (e) => {
   await takePicture(async () => invoke('load_picture', new Uint8Array(await file.arrayBuffer())));
 });
 $('settings').addEventListener('input', showRates);
-$('settings').addEventListener('close', () => {
+$('settings').addEventListener('close', async () => {
   if ($('settings').returnValue !== 'save') return;
-  for (const field of $('settings').querySelectorAll('[name]')) settings[field.name] = field.value.trim();
+  let problem = '';
+  for (const { name, value } of $('settings').querySelectorAll('[name]')) {
+    const next = value.trim();
+    if (next !== settings[name] && name.endsWith('Key')) {
+      try {
+        await invoke('save_key', { name, value: next });
+      } catch (error) {
+        problem = `金鑰沒有存進 Windows，關掉程式後要重新填：${error}`;
+      }
+      inWindows[name] = undefined; // never in plain text, even if Windows refused it
+    }
+    settings[name] = next;
+  }
   save();
-  report($('open-settings'), true, '已儲存');
-  translate();
+  report($('open-settings'), !problem, problem ? '金鑰沒存好' : '已儲存');
+  await translate();
+  if (problem) $('note').textContent = problem;
 });
 
 // New versions are offered, never installed unasked: Windows closes the program to replace it.

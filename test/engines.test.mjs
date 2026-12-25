@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detect, engines, look, others, ready, speechUrls } from '../ui/engines.js';
+import { detect, engines, look, others, romanize, ready, speechUrls } from '../ui/engines.js';
 
 const settings = { zh: 'zh-TW', deeplKey: 'k:fx', aiUrl: 'https://ai.test/v1/', aiKey: 'sk', aiModel: 'm' };
 const fake = (status, body) => {
@@ -87,4 +87,12 @@ test('ready', () => {
   const empty = { deeplKey: '', aiUrl: '', aiModel: '' };
   assert.deepEqual(['google', 'deepl', 'ai'].map((e) => ready(e, empty)), [true, false, false]);
   assert.deepEqual(['google', 'deepl', 'ai'].map((e) => ready(e, settings)), [true, true, true]);
+});
+
+test('romanize gives one reading per line', async () => {
+  const answer = (reading) => fake(200, [[[null, null, null, reading]]]);
+  const post = answer("`yakusoku shita' ‖ e…");
+  assert.deepEqual(await romanize(post, ['「約束した」', 'え…']), ["'Yakusoku shita'", 'E…']);
+  assert.match(post.call[0], /dt=rm/);
+  assert.deepEqual(await romanize(answer('a b'), ['あ', 'び']), ['a b']);
 });

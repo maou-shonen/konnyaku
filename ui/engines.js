@@ -47,19 +47,31 @@ export async function look(post, image, settings) {
   return text === 'NO_TEXT' ? '' : text;
 }
 
+async function google(post, query, text) {
+  const send = () => post(
+    `https://translate.googleapis.com/translate_a/single?${new URLSearchParams({ client: 'gtx', ...query })}`,
+    { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+    new URLSearchParams({ q: text }).toString(),
+  );
+  const res = await send();
+  return res[0] >= 500 ? send() : res; // Google now and then answers 500 to a request that works a moment later
+}
+
+// How Japanese lines are read, in Latin letters: one reading per line, or a single one if they could not be told apart.
+export async function romanize(post, lines) {
+  // Google drops line breaks here, but leaves this sign alone.
+  const res = await google(post, { sl: 'ja', tl: 'en', dt: 'rm' }, lines.join('\n‖\n'));
+  const all = parse(res, (d) => d?.[0]?.at(-1)?.at(-1));
+  const each = all.split('‖').map((l) => l.trim().replaceAll('`', "'").replace(/^\P{L}*\p{L}/u, (start) => start.toUpperCase()));
+  return each.length === lines.length ? each : [all];
+}
+
 // Each engine: (post, { text, from, to, settings }) => translated string.
 // post(url, headers, body) resolves to [status, bodyText].
 export const engines = {
   async google(post, { text, from, to, settings }) {
     const tl = to === 'zh' ? settings.zh : to;
-    const query = new URLSearchParams({ client: 'gtx', sl: from === 'zh' ? 'zh-CN' : from, tl, dt: 't' });
-    const send = () => post(
-      `https://translate.googleapis.com/translate_a/single?${query}`,
-      { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-      new URLSearchParams({ q: text }).toString(),
-    );
-    let res = await send();
-    if (res[0] >= 500) res = await send(); // Google now and then answers 500 to a request that works a moment later
+    const res = await google(post, { sl: from === 'zh' ? 'zh-CN' : from, tl, dt: 't' }, text);
     return parse(res, (d) => d?.[0]?.map((s) => s[0] ?? '').join(''));
   },
 
