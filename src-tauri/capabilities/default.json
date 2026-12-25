@@ -1,0 +1,5 @@
+{
+  "identifier": "default",
+  "windows": ["main", "snip"],
+  "permissions": ["core:event:allow-listen", "core:app:allow-version", "core:window:allow-show", "core:window:allow-set-focus", "updater:default"]
+}

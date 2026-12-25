@@ -1,0 +1,166 @@
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #1d2023);
+  --desk: light-dark(#eef1f0, #15171a);
+  --ink: light-dark(#1b2321, #e6eae8);
+  --quiet: light-dark(#5c6a66, #98a5a1);
+  --line: light-dark(#d9dfdd, #30363a);
+  --accent: light-dark(#0b6b57, #6fd0b8);
+  --on-accent: light-dark(#fff, #0d2019);
+  --mark: light-dark(#0b7a63, #2f9d86);
+  --good: light-dark(#14713a, #6fd68f);
+  --bad: light-dark(#b3261e, #ff9a8f);
+  font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", sans-serif;
+}
+/* Shared Han code points need the right regional glyphs */
+:lang(ja) { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", sans-serif; }
+:lang(zh-CN) { font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--desk); color: var(--ink); display: flex; flex-direction: column; }
+nav { display: flex; align-items: center; gap: 8px; padding: 8px 10px 0; }
+.tools { display: flex; gap: 8px; }
+main { flex: 1; min-height: 0; padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+section {
+  position: relative;
+  min-width: 0; min-height: 0; display: flex; flex-direction: column;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
+}
+header, footer { display: flex; align-items: center; gap: 8px; padding: 8px 10px; min-height: 49px; }
+header { border-bottom: 1px solid var(--line); }
+.push { margin-left: auto; }
+
+#source, #result {
+  flex: 1; min-height: 0; margin: 0; padding: 14px 16px; overflow: auto;
+  border: 0; background: none; color: inherit;
+  font-size: 18px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+#source { font-family: inherit; resize: none; outline: none; }
+body.picture.parts #source, body:not(.picture.parts) #parts { display: none; }
+section:has(:is(#source, .part textarea):focus-visible) { border-color: var(--accent); }
+#source:lang(ja) { font-family: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", sans-serif; }
+#source::placeholder { color: var(--quiet); }
+#picture { flex: 0 0 45%; min-height: 0; margin: 0; padding: 10px; display: grid; place-items: center; container-type: size; border-bottom: 1px solid var(--line); color: var(--quiet); }
+/* As large as fits, but never larger than the picture itself; the areas are placed in percent of it. */
+#frame { position: relative; aspect-ratio: var(--w) / var(--h); width: min(var(--w) * 1px, 100cqw, 100cqh * var(--w) / var(--h)); }
+#shot { display: block; width: 100%; height: 100%; }
+#frame .area {
+  position: absolute; padding: 0; border-radius: 3px; outline: 1px solid var(--mark);
+  background: color-mix(in srgb, var(--mark) 12%, transparent);
+}
+#frame .area:hover { background: color-mix(in srgb, var(--mark) 28%, transparent); }
+#frame .area.on { outline-width: 2px; background: color-mix(in srgb, var(--mark) 36%, transparent); }
+/* The numbers are drawn by the page, so they are never part of copied text. */
+[data-n]::before {
+  content: attr(data-n); min-width: 18px; padding: 0 4px; border-radius: 9px; text-align: center;
+  background: var(--mark); color: #fff; font: 600 11px/18px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+}
+/* Beside the area, so the first letter stays readable. */
+#frame .area::before {
+  position: absolute; top: -1px; right: 100%; box-sizing: border-box; min-width: 14px; padding: 0 3px; border-radius: 4px 0 0 4px;
+  font-size: 10px; line-height: 14px;
+}
+#parts { flex: 1; min-height: 0; overflow: auto; padding: 8px; }
+.part { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; padding: 6px 8px; border-radius: 6px; }
+.part::before { margin-top: 6px; }
+.part.on { background: color-mix(in srgb, var(--mark) 16%, transparent); }
+.part textarea {
+  field-sizing: content; width: 100%; padding: 0; border: 0; outline: none; resize: none; background: none; color: inherit;
+  font: inherit; font-size: 18px; line-height: 1.65; overflow-wrap: anywhere;
+}
+#result:has(.part) { padding: 8px; white-space: normal; }
+#result .part { cursor: pointer; }
+#frame:has([hidden]), #frame:not(:has([hidden])) + figcaption, body:not(.picture) :is(#picture, #open-models, #ai-look) { display: none; }
+#result { user-select: text; }
+/* Covers what is being replaced, between the bars of its panel. The delay keeps quick answers from flickering. */
+.loading {
+  position: absolute; inset: 49px 0; z-index: 1; display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--paper) 65%, transparent); animation: appear .15s .15s both;
+}
+.loading:empty, body:not(.picture) #reading, .note:empty { display: none; }
+.loading span {
+  display: flex; align-items: center; gap: 12px; padding: 16px 22px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--paper); box-shadow: 0 8px 28px #0004; font-size: 15px; font-weight: 600;
+}
+.loading span::before, [data-icon][data-state="busy"]::before, #engine [data-state="busy"]::after {
+  content: ""; display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent);
+  border-radius: 50%; background: none; animation: spin .8s linear infinite;
+}
+.loading span::before { width: 22px; height: 22px; border-width: 3px; }
+.note {
+  margin: 0; padding: 8px 12px; border-radius: 6px; font-weight: 600; overflow-wrap: anywhere;
+  --tone: var(--bad); color: var(--tone); background: color-mix(in srgb, var(--tone) 13%, transparent);
+}
+.note.ok { --tone: var(--good); }
+.note::before { content: "\E783" / ""; margin-right: 8px; vertical-align: -2px; font: 16px/1 "Segoe Fluent Icons", "Segoe MDL2 Assets"; }
+.note.ok::before { content: "\E73E" / ""; }
+#note { margin: 0 10px; }
+#count { color: var(--quiet); font-variant-numeric: tabular-nums; }
+
+button { font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 5px; padding: 5px 11px; background: none; white-space: nowrap; }
+/* Icons come from the font Windows ships; the empty text after the slash keeps screen readers from reading the glyph. */
+[data-icon]::before {
+  content: attr(data-icon) / ""; margin-right: 6px; vertical-align: -2px;
+  font: 16px/1 "Segoe Fluent Icons", "Segoe MDL2 Assets";
+}
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button:hover { background: light-dark(#0000000d, #ffffff14); }
+button:active:enabled { background: light-dark(#0000001f, #ffffff29); }
+button:disabled { opacity: .4; cursor: default; background: none; }
+button[data-state]:disabled { opacity: 1; }
+.plain { color: var(--quiet); }
+.primary, .primary:hover { background: var(--accent); color: var(--on-accent); }
+.seg { display: flex; gap: 2px; }
+.seg [aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 600; }
+/* How the last press went, shown on the button itself */
+[data-icon][data-state="ok"], [data-icon][data-state="bad"] {
+  --tone: var(--good); color: var(--tone); font-weight: 600; background: color-mix(in srgb, var(--tone) 16%, transparent);
+}
+[data-icon][data-state="bad"] { --tone: var(--bad); }
+/* The engine names keep their width, so their state is a badge on the corner. */
+#engine button { position: relative; }
+#engine [data-state]::after {
+  position: absolute; top: -5px; right: -3px; width: 15px; height: 15px; border-radius: 50%; color: var(--paper);
+  font: 9px/15px "Segoe Fluent Icons", "Segoe MDL2 Assets"; text-align: center;
+}
+#engine [data-state="busy"]::after { background: var(--paper); }
+#engine [data-state="ok"]::after { content: "\E73E" / "成功"; background: var(--good); animation: fade 2.5s forwards; }
+#engine [data-state="bad"]::after { content: "\E711" / "失敗"; background: var(--bad); }
+.progress { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 35%, transparent) var(--done), transparent 0) !important; font-variant-numeric: tabular-nums; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes pulse { 50% { opacity: .3; } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes fade { 0%, 70% { opacity: 1; } to { opacity: 0; } }
+kbd { font: 11px/1 inherit; color: var(--quiet); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
+
+dialog { width: min(760px, 92vw); border: 1px solid var(--line); border-radius: 10px; padding: 24px 28px; background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: #0006; }
+h2 { font-size: 17px; margin: 0 0 20px; }
+.groups { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 44px; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 10px; color: var(--accent); font-weight: 600; }
+label { display: grid; grid-template-columns: 3em 1fr; align-items: center; gap: 10px; min-height: 34px; }
+label + label { margin-top: 12px; }
+.rates label { grid-template-columns: 3em 1fr 4em; }
+.rates input { padding: 0; accent-color: var(--accent); }
+.rates output { text-align: right; color: var(--quiet); font-variant-numeric: tabular-nums; }
+input, select { font: inherit; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--desk); color: inherit; }
+#models p:not(.note) { margin: 0; color: var(--quiet); }
+#settings-note { margin-bottom: 20px; }
+#model-list { list-style: none; margin: 18px 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; }
+#model-list li { display: grid; grid-template-columns: 1fr 4em 5em 13em; align-items: center; gap: 12px; padding: 14px 16px; }
+#model-list li + li { border-top: 1px solid var(--line); }
+#model-list li.current { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+#model-list small { display: block; color: var(--quiet); font-size: 13px; }
+#model-list .size { text-align: right; font-variant-numeric: tabular-nums; }
+#model-list .do { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+#model-list .do > :last-child { min-width: 6.5em; text-align: center; }
+.outline { border: 1px solid var(--line); }
+.actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 28px; }
+#version { color: var(--quiet); }
+#check-update { margin-right: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .loading span::before, [data-icon][data-state="busy"]::before, #engine [data-state="busy"]::after { animation: pulse 1.6s infinite; }
+}

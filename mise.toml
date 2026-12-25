@@ -1,0 +1,19 @@
+[tools]
+node = "26"
+rust = "stable"
+tauri-cli = "2"
+gh = "2"
+
+[tasks.dev]
+run = "cargo-tauri dev"
+
+[tasks.test]
+run = "node --test"
+
+[tasks.build]
+run = "cargo-tauri build"
+
+[tasks.release]
+description = "Build and sign: mise run release 0.9.1 \"What changed\" (add --publish to put it on GitHub)"
+run = "node release.mjs"
+raw_args = true

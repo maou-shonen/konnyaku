@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Konnyaku",
+  "identifier": "dev.joker.cctranslate",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Konnyaku 翻譯",
+        "width": 960,
+        "height": 580,
+        "minWidth": 800,
+        "minHeight": 420,
+        "center": true,
+        "visible": false
+      },
+      {
+        "label": "snip",
+        "url": "snip.html",
+        "title": "框選畫面",
+        "visible": false,
+        "decorations": false,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true
+      }
+    ],
+    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' blob:; media-src https://translate.googleapis.com" }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDAxOUY5QkVCQjlFQjU0OTkKUldTWlZPdTU2NXVmQVpYVzlFVXJ5RlAxQmpUKzh1eUFzems1QlJHUlJoRXluSGV5dlRUWmphdVQK",
+      "endpoints": ["https://github.com/maou-shonen/konnyaku/releases/latest/download/latest.json"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
+    "windows": { "nsis": { "languages": ["TradChinese"] } }
+  }
+}

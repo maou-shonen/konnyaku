@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<!-- Google's speech endpoint answers 404 when a Referer is sent -->
+<meta name="referrer" content="no-referrer">
+<title>Konnyaku 翻譯</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<nav>
+  <div class="seg" id="mode" role="group" aria-label="翻譯內容">
+    <button data-mode="text" data-icon="&#xE8D2;">文字</button>
+    <button data-mode="picture" data-icon="&#xEB9F;">圖片</button>
+  </div>
+  <div class="tools push">
+    <button id="update" data-icon="&#xE896;" class="primary" hidden></button>
+    <button id="open-models" data-icon="&#xE950;" class="plain">認字模型</button>
+    <button id="open-settings" data-icon="&#xE713;" class="plain">設定</button>
+  </div>
+</nav>
+<main>
+  <section aria-label="原文">
+    <header>
+      <div class="seg" id="from" role="group" aria-label="原文語言">
+        <button data-lang="auto">自動</button>
+        <button data-lang="zh">中文</button>
+        <button data-lang="en">英文</button>
+        <button data-lang="ja">日文</button>
+      </div>
+      <button id="ai-look" data-icon="&#xE7B3;" class="plain push" title="把圖片傳給設定裡的 AI 認字">AI 看圖</button>
+    </header>
+    <figure id="picture">
+      <div id="frame"><img id="shot" alt="要翻譯的圖片" hidden></div>
+      <figcaption>按 <kbd>Ctrl+Alt+C</kbd> 框選畫面，或在這裡按 <kbd>Ctrl+V</kbd> 貼上圖片</figcaption>
+    </figure>
+    <div id="parts" role="group" aria-label="原文，分段"></div>
+    <textarea id="source" aria-label="原文" spellcheck="false" autofocus
+      placeholder="在任何地方選取文字，按 Ctrl+C+C&#10;或直接在這裡輸入"></textarea>
+    <div id="reading" class="loading" role="status"></div>
+    <footer>
+      <span id="count"></span>
+      <button id="speak-source" data-icon="&#xE767;" class="plain push" title="朗讀原文">朗讀</button>
+      <button id="clear" data-icon="&#xE894;" class="plain">清除</button>
+    </footer>
+  </section>
+
+  <section aria-label="譯文">
+    <header>
+      <div class="seg" id="to" role="group" aria-label="翻譯成"></div>
+      <kbd title="在原文框按 Tab 切換">Tab</kbd>
+    </header>
+    <div id="result" aria-live="polite"></div>
+    <div id="translating" class="loading" role="status"></div>
+    <p id="note" class="note" role="status"></p>
+    <footer>
+      <div class="seg" id="engine" role="group" aria-label="翻譯引擎">
+        <button data-engine="google">Google</button>
+        <button data-engine="deepl">DeepL</button>
+        <button data-engine="ai" title="Ctrl+Enter">AI</button>
+      </div>
+      <button id="speak-result" data-icon="&#xE767;" class="plain push" title="朗讀譯文">朗讀</button>
+      <button id="copy" data-icon="&#xE8C8;" class="plain">複製譯文</button>
+    </footer>
+  </section>
+</main>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form method="dialog">
+    <h2 id="settings-title">設定</h2>
+    <p id="settings-note" class="note"></p>
+    <div class="groups">
+      <fieldset>
+        <legend>譯文</legend>
+        <label>中文 <select name="zh"><option value="zh-TW">繁體</option><option value="zh-CN">简体</option></select></label>
+      </fieldset>
+      <fieldset>
+        <legend>DeepL</legend>
+        <label>金鑰 <input name="deeplKey" type="password" autocomplete="off" placeholder="結尾是 :fx 的是免費版"></label>
+      </fieldset>
+      <fieldset class="rates">
+        <legend>朗讀語速</legend>
+        <label>中文 <input name="rate-zh" type="range" min="0.5" max="2" step="0.05"> <output></output></label>
+        <label>英文 <input name="rate-en" type="range" min="0.5" max="2" step="0.05"> <output></output></label>
+        <label>日文 <input name="rate-ja" type="range" min="0.5" max="2" step="0.05"> <output></output></label>
+      </fieldset>
+      <fieldset>
+        <legend>AI（OpenAI 相容介面）</legend>
+        <label>網址 <input name="aiUrl" type="url" placeholder="https://api.openai.com/v1"></label>
+        <label>金鑰 <input name="aiKey" type="password" autocomplete="off"></label>
+        <label>模型 <input name="aiModel" autocomplete="off" spellcheck="false" placeholder="AI 看圖要選能讀圖片的模型"></label>
+      </fieldset>
+    </div>
+    <div class="actions">
+      <span id="version"></span>
+      <button type="button" id="check-update" data-icon="&#xE72C;" class="plain">檢查更新</button>
+      <button type="submit" value="cancel" formnovalidate class="plain">取消</button>
+      <button type="submit" value="save" class="primary">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="models" aria-labelledby="models-title">
+  <h2 id="models-title">認字模型</h2>
+  <p>模型在這台電腦上執行，圖片不會傳出去。</p>
+  <ul id="model-list"></ul>
+  <p id="models-note" class="note" role="alert"></p>
+  <form method="dialog" class="actions"><button class="primary">完成</button></form>
+</dialog>
+</body>
+</html>

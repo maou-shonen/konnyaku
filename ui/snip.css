@@ -1,0 +1,8 @@
+html, body { height: 100%; margin: 0; overflow: hidden; cursor: crosshair; user-select: none; background: #000; }
+#screen { display: block; width: 100vw; height: 100vh; filter: brightness(.6); pointer-events: none; }
+#box { position: fixed; outline: 2px solid #6fd0b8; backdrop-filter: brightness(1.6667); }
+#hint {
+  position: fixed; top: 20px; left: 50%; translate: -50%; margin: 0; padding: 8px 16px; border-radius: 8px;
+  background: #1d2023; color: #e6eae8; font: 14px/1.5 "Segoe UI Variable Text", "Microsoft JhengHei UI", sans-serif; pointer-events: none;
+}
+body:has(#box:not([hidden])) #hint { display: none; }
